@@ -11,12 +11,12 @@ const KEY = Buffer.alloc(32, 7).toString('base64');
 const ADMIN = 42;
 const FRIEND = 77;
 
-async function hubWorld({ maxUsers = 100, db = sqlite(), code = 'boss', invites = true } = {}) {
+async function hubWorld({ maxUsers = 100, db = sqlite(), code = 'boss', invites = true, log = () => {} } = {}) {
   const clock = { now: Date.UTC(2026, 11, 26) };
   const telegram = new FakeTelegram();
   const gmail = new FakeGmail(clock);
   const hub = createHub({
-    db, telegram, http: gmail.http, now: () => clock.now, log: () => {},
+    db, telegram, http: gmail.http, now: () => clock.now, log,
     config: { ...(invites ? { clientId: 'c', clientSecret: 's', tokenKey: KEY } : {}), adminCode: code, maxUsers },
   });
   await hub.init();
@@ -102,6 +102,77 @@ test('a login link works once and for a day', async () => {
   assert.match(w.to(FRIEND).at(-1).text, /for a day/);
   w.clock.now += 25 * 60 * 60_000;
   assert.equal((await w.google(FRIEND)).status, 400);
+});
+
+const DAY = 24 * 60 * 60_000;
+const back = (w, query) => w.hub.callback(query, 'https://hub.example');
+
+test('the page after Google says why a login did not work, and the log too, without the state', async () => {
+  const lines = [];
+  const w = await invited({ log: (line) => lines.push(line) });
+  const state = w.state(FRIEND);
+  const refused = async (query, text, logged) => {
+    const page = await back(w, query);
+    assert.equal(page.status, 400);
+    assert.match(page.html, text);
+    assert.match(page.html, /\/login/);
+    assert.equal(lines.at(-1), `hub: login: ${logged}`);
+  };
+  await refused({ state, error: 'access_denied' }, /cancelled at Google/, 'cancelled');
+  await refused({ state, error: 'server_error' }, /Google did not complete/, 'server_error');
+  await refused({ state, error: 'x\n<b>' }, /Google did not complete/, 'other');
+
+  assert.equal((await w.google(FRIEND)).status, 200, 'the button still works after a cancel');
+  await refused({ state, code: 'x' }, /already used/, 'used');
+  for (const odd of [undefined, 'guess', 'guess.', 'guess.!', '.zzzzzzzzzzzz']) await refused({ state: odd, code: 'x' }, /not valid/, 'unknown');
+  assert.ok(!lines.join().includes(state));
+});
+
+test('reloading the page after the login says that the button was used, and never repeats the confirmation', async () => {
+  // Whoever sent the link to somebody else knows its state, and must not get at the confirmation with it.
+  const w = await invited();
+  const state = w.state(FRIEND);
+  const first = await w.google(FRIEND);
+  const again = await back(w, { state, code: 'x' });
+  assert.match(again.html, /already used/);
+  assert.doesNotMatch(again.html, /ok_|example\.com/);
+  const { connect } = await w.say(FRIEND, `/start ${confirm(first)}`);
+  await w.hub.signedIn(FRIEND, connect.sealed);
+  assert.match((await back(w, { state, code: 'x' })).html, /already used/);
+  assert.equal(await w.hub.has(FRIEND), true);
+});
+
+test('a button from more than a day ago is called too old, before and after the sweep', async () => {
+  const w = await invited();
+  const query = { state: w.state(FRIEND), code: 'x' };
+  w.clock.now += DAY + 1;
+  assert.match((await back(w, query)).html, /more than a day/);
+  await w.hub.sweep();
+  assert.match((await back(w, query)).html, /more than a day/);
+});
+
+test('writing to the bot again keeps the older button working, for another day', async () => {
+  const w = await invited();
+  const older = w.state(FRIEND);
+  w.clock.now += DAY - 1000;
+  await w.say(FRIEND, 'hello');
+  await w.say(FRIEND, '/login');
+  w.clock.now += DAY - 1000;
+  await w.hub.sweep();
+  assert.equal((await back(w, { state: older, code: 'code77' })).status, 200);
+});
+
+test('a used or too old button is replaced by a new one', async () => {
+  const w = await invited();
+  const used = w.state(FRIEND);
+  await w.google(FRIEND);
+  await w.say(FRIEND, '/login');
+  const fresh = w.state(FRIEND);
+  assert.notEqual(fresh, used);
+  w.clock.now += DAY + 1;
+  await w.say(FRIEND, '/login');
+  assert.notEqual(w.state(FRIEND), fresh);
+  assert.equal((await w.google(FRIEND)).status, 200);
 });
 
 test('a button that was not used yet survives the sweep for a day', async () => {

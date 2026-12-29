@@ -2,6 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 1.5.2
+
+- When connecting Gmail does not work, the page now says why and what to do next.
+- Writing to the bot before Gmail is connected no longer stops an earlier Connect Gmail button from working.
+
 ## 1.5.1
 
 - An unusually large or oddly made email can no longer hold up everyone's mail.

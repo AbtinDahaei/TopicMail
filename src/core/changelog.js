@@ -4,6 +4,13 @@
  */
 export const RELEASES = [
   {
+    version: '1.5.2',
+    changes: [
+      'When connecting Gmail does not work, the page now says why and what to do next.',
+      'Writing to the bot before Gmail is connected no longer stops an earlier Connect Gmail button from working.',
+    ],
+  },
+  {
     version: '1.5.1',
     changes: [
       "An unusually large or oddly made email can no longer hold up everyone's mail.",
