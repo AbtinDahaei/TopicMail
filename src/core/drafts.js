@@ -215,6 +215,11 @@ export function createDrafts({ config, db, kv, gmail, chat, inbox, senders, sett
     if (command?.[1] === 'merge') return senders.offerMerge(sender, command[2]?.trim() ?? '', say);
     if (command?.[1] === 'split') return senders.offerSplit(sender, say);
 
+    // If Google can't be asked now, the email is queued as usual, and says later if it could not go out.
+    if (!(await gmail.maySend().catch(() => true))) {
+      return say(`This was not queued, because I am only allowed to show your mail. To answer from here: ${how(config).loginHtml}, and tick the permission to send email.`);
+    }
+
     const stale = message.date * 1000 < now() - STALE;
     const state = stale ? 'held' : 'writing';
     let draftId;

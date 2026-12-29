@@ -309,3 +309,25 @@ test('sent text is removed from the database', async () => {
     assert.doesNotMatch(JSON.stringify(await w.db.exec(`SELECT * FROM ${table}`)), /secret words/);
   }
 });
+
+test('without the permission to send, mail arrives and writing says how to allow it', async () => {
+  const w = await world({ before: ({ gmail }) => { gmail.scope = 'https://www.googleapis.com/auth/gmail.readonly'; } });
+  await w.pass(5);
+  w.gmail.add({ from: 'Sara <sara@x.org>', subject: 'Trip', text: 'Join us?' });
+  await w.pass(120);
+  assert.ok(w.telegram.in('Sara').some((m) => /Join us/.test(m.text)));
+  for (const text of ['Yes', '/new Plans\nHello']) {
+    await w.write('Sara', text);
+    assert.match(w.last('Sara').text, /only allowed to show your mail[^]*npm run login/);
+  }
+  await w.pass(120);
+  assert.equal(w.gmail.sent.length, 0);
+  assert.equal((await w.db.exec('SELECT * FROM drafts')).length, 0);
+
+  // A login that allows it, once the bot has a new token.
+  w.gmail.scope += ' https://www.googleapis.com/auth/gmail.send';
+  await w.pass(3600);
+  await w.write('Sara', 'Yes');
+  await w.pass(40);
+  assert.equal(w.gmail.sent.length, 1);
+});

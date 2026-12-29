@@ -5,7 +5,7 @@ import { RELEASES, VERSION, newer } from '../core/changelog.js';
 import { escapeHtml } from '../core/format.js';
 import { botPhoto } from '../core/photo.js';
 import { INTRO } from '../core/posts.js';
-import { MAIL_SCOPES, SCOPES } from '../core/scopes.js';
+import { allows, SCOPES } from '../core/scopes.js';
 import { createKv, createTables, scoped, TABLE_NAMES } from '../core/store.js';
 import { open, seal } from './seal.js';
 import { page } from './pages.js';
@@ -93,7 +93,7 @@ export function createHub({ db, telegram, http, config, now = Date.now, log = co
   function whyNot(state, error) {
     const [reason, text] = (() => {
       if (error === 'access_denied') {
-        return ['cancelled', 'The login was cancelled at Google, so nothing was connected. If you stopped at the warning that Google has not reviewed '
+        return ['cancelled', 'The login was cancelled at Google, or no permission was ticked there, so nothing was connected. If you stopped at the warning that Google has not reviewed '
           + 'this app: to go on, choose <b>Advanced</b>, then the link to TopicMail. Go back to Telegram and write /login to try again.'];
       }
       if (error) return [/^[a-z_]{1,40}$/.test(error) ? error : 'other', 'Google did not complete the login. Go back to Telegram and write /login to try again.'];
@@ -303,19 +303,27 @@ export function createHub({ db, telegram, http, config, now = Date.now, log = co
         log(`hub: login: ${data.error ?? 'no refresh token'}`);
         return page(400, 'Not connected', `<p>Google did not complete the login. ${retry}</p>`);
       }
-      const granted = data.scope?.split(' ') ?? [];
-      const profile = MAIL_SCOPES.every((scope) => granted.includes(scope))
-        && await http('https://gmail.googleapis.com/gmail/v1/users/me/profile', { headers: { Authorization: `Bearer ${data.access_token}` } });
+      const may = allows(data.scope);
+      const profile = may.read && await http('https://gmail.googleapis.com/gmail/v1/users/me/profile', { headers: { Authorization: `Bearer ${data.access_token}` } });
       if (!profile?.ok) {
-        await revoke(data.refresh_token);
-        return page(400, 'Not connected', `<p>TopicMail needs both permissions, to read and to send mail. ${retry}</p>`);
+        // For somebody who is connected, this would end the working login too.
+        if (!(await user(login.user))?.connected) await revoke(data.refresh_token);
+        log(`hub: login: ${may.read ? `profile ${profile.status}` : 'no permission to read'}`);
+        if (may.read) return page(400, 'Not connected', `<p>Gmail did not answer. ${retry}</p>`);
+        // The button works again, unless there is a newer one by now.
+        await db.exec('UPDATE logins SET state = ? WHERE user = ? AND state IS NULL AND verifier = ?', [state, login.user, login.verifier]);
+        return page(400, 'Not connected', '<p>TopicMail can\'t show your mail without the permission to read it. Go back to Telegram, tap <b>Connect Gmail</b> again, '
+          + 'and tick the box for viewing your email messages at Google. The other boxes are optional, but without the one for sending you can\'t answer from Telegram.</p>');
       }
+      const without = [[may.send, 'answer mail from Telegram'], [may.mark, 'mark mail as read'], [may.contacts, 'show photos from your contacts']]
+        .filter(([allowed]) => !allowed).map(([, what]) => what);
       const { emailAddress } = await profile.json();
       const confirm = `ok_${random(24)}`;
       await db.exec('UPDATE logins SET confirm = ?, sealed = ?, address = ?, at = ? WHERE user = ?',
         [confirm, await seal(config.tokenKey, login.user, data.refresh_token), emailAddress, now(), login.user]);
       return page(200, 'One step left', `<p>Google allowed access to <b>${escapeHtml(emailAddress)}</b>.</p>`
         + `<p><a class="button" href="https://t.me/${await botName()}?start=${confirm}">Open Telegram and press Start</a></p>`
+        + (without.length ? `<p>You did not allow everything, and that is fine. TopicMail will show your mail, but can't ${without.join(' or ')}. To change that later, write /login.</p>` : '')
         + '<p>Only do this if you started this login yourself in Telegram. If someone sent you the link, close this page.</p>');
     },
 

@@ -6,6 +6,7 @@ export const RELEASES = [
   {
     version: '1.5.2',
     changes: [
+      'You can now connect Gmail without ticking every permission. Reading mail is enough to start, and /login adds the rest later.',
       'When connecting Gmail does not work, the page now says why and what to do next.',
       'Writing to the bot before Gmail is connected no longer stops an earlier Connect Gmail button from working.',
     ],

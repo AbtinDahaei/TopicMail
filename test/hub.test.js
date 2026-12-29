@@ -207,13 +207,47 @@ test('a new login that is not finished leaves the working one alone', async () =
   assert.deepEqual(w.gmail.revoked, []);
 });
 
-test('without both mail permissions nothing is kept', async () => {
+const G = 'https://www.googleapis.com/auth/';
+
+test('without the permission to read nothing is kept, and the same button works again', async () => {
   const w = await invited();
-  w.gmail.granted = 'https://www.googleapis.com/auth/gmail.readonly';
-  const page = await w.google(FRIEND);
-  assert.equal(page.status, 400);
-  assert.match(page.html, /both/i);
-  assert.deepEqual(w.gmail.revoked, ['refresh-code77']);
+  const query = { state: w.state(FRIEND), code: 'code77' };
+  for (const granted of [`${G}gmail.send`, `${G}contacts.readonly`, undefined]) {
+    w.gmail.granted = granted;
+    const page = await back(w, query);
+    assert.equal(page.status, 400);
+    assert.match(page.html, /permission to read/);
+    assert.equal(w.gmail.revoked.pop(), 'refresh-code77');
+  }
+  w.gmail.granted = `${G}gmail.readonly`;
+  assert.equal((await back(w, query)).status, 200);
+});
+
+test('reading is enough to connect, and the page says what is missing', async () => {
+  for (const [granted, missing, there] of [
+    ['gmail.readonly', /can't answer mail from Telegram or mark mail as read or show photos/, null],
+    ['gmail.modify', /can't show photos/, /answer mail|mark mail/],
+    ['gmail.readonly gmail.send gmail.modify contacts.readonly', null, /did not allow/],
+  ]) {
+    const w = await invited();
+    w.gmail.granted = granted.split(' ').map((name) => G + name).join(' ');
+    const page = await w.google(FRIEND);
+    assert.equal(page.status, 200);
+    if (missing) assert.match(page.html, missing);
+    if (there) assert.doesNotMatch(page.html, there);
+    assert.ok((await w.say(FRIEND, `/start ${confirm(page)}`)).connect);
+    assert.deepEqual(w.gmail.revoked, []);
+  }
+});
+
+test('a new login without the permission to read leaves the working one alone', async () => {
+  const w = await invited();
+  await signIn(w);
+  await w.say(FRIEND, '/login');
+  w.gmail.granted = `${G}gmail.send`;
+  assert.equal((await w.google(FRIEND, 'again')).status, 400);
+  assert.deepEqual(w.gmail.revoked, []);
+  assert.equal(await w.hub.has(FRIEND), true);
 });
 
 test('anyone can start the bot and is offered the Google login, and the code works once', async () => {
