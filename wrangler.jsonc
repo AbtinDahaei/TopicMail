@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "topicmail",
+  "main": "src/cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  // The mini app. Everything else goes to the program above.
+  "assets": { "directory": "./public" },
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [{ "name": "MAILBOX", "class_name": "Mailbox" }, { "name": "CLOCK", "class_name": "Clock" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Mailbox"] },
+    { "tag": "v2", "new_sqlite_classes": ["Clock"] }
+  ],
+  // Each person has a clock. This restarts any that stopped, and ends logins nobody confirmed.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  // The address of the Google callback carries a one-time code, so request logs stay off.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

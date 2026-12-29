@@ -1,0 +1,24 @@
+{
+  "name": "topicmail",
+  "version": "1.5.1",
+  "description": "Your Gmail as a Telegram group, with a topic for every sender",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "login": "node scripts/setup.mjs --login-only",
+    "deploy": "wrangler deploy",
+    "invites": "node scripts/invites.mjs",
+    "check": "node scripts/check.mjs",
+    "logs": "wrangler tail",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261217.1",
+    "wrangler": "4.177.0"
+  }
+}
