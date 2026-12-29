@@ -219,7 +219,7 @@ export class FakeGmail {
         return asked.get('code') === 'bad' ? reply(400, { error: 'invalid_grant' })
           : reply(200, { access_token: this.access, expires_in: 3600, refresh_token: `refresh-${asked.get('code')}`, scope: this.granted });
       }
-      return this.tokenOk ? reply(200, { access_token: this.access, expires_in: 3600 }) : reply(400, { error: 'invalid_grant' });
+      return this.tokenOk ? reply(200, { access_token: this.access, expires_in: 3600, ...(this.scope ? { scope: this.scope } : {}) }) : reply(400, { error: 'invalid_grant' });
     }
     if (init.headers?.Authorization !== `Bearer ${this.access}`) return reply(401, { error: { message: 'no token' } });
     const path = pathname.replace('/gmail/v1/users/me/', '');

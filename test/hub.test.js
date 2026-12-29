@@ -11,12 +11,12 @@ const KEY = Buffer.alloc(32, 7).toString('base64');
 const ADMIN = 42;
 const FRIEND = 77;
 
-async function hubWorld({ maxUsers = 100, db = sqlite(), code = 'boss', invites = true } = {}) {
+async function hubWorld({ maxUsers = 100, db = sqlite(), code = 'boss', invites = true, log = () => {} } = {}) {
   const clock = { now: Date.UTC(2026, 11, 26) };
   const telegram = new FakeTelegram();
   const gmail = new FakeGmail(clock);
   const hub = createHub({
-    db, telegram, http: gmail.http, now: () => clock.now, log: () => {},
+    db, telegram, http: gmail.http, now: () => clock.now, log,
     config: { ...(invites ? { clientId: 'c', clientSecret: 's', tokenKey: KEY } : {}), adminCode: code, maxUsers },
   });
   await hub.init();
@@ -104,6 +104,77 @@ test('a login link works once and for a day', async () => {
   assert.equal((await w.google(FRIEND)).status, 400);
 });
 
+const DAY = 24 * 60 * 60_000;
+const back = (w, query) => w.hub.callback(query, 'https://hub.example');
+
+test('the page after Google says why a login did not work, and the log too, without the state', async () => {
+  const lines = [];
+  const w = await invited({ log: (line) => lines.push(line) });
+  const state = w.state(FRIEND);
+  const refused = async (query, text, logged) => {
+    const page = await back(w, query);
+    assert.equal(page.status, 400);
+    assert.match(page.html, text);
+    assert.match(page.html, /\/login/);
+    assert.equal(lines.at(-1), `hub: login: ${logged}`);
+  };
+  await refused({ state, error: 'access_denied' }, /cancelled at Google/, 'cancelled');
+  await refused({ state, error: 'server_error' }, /Google did not complete/, 'server_error');
+  await refused({ state, error: 'x\n<b>' }, /Google did not complete/, 'other');
+
+  assert.equal((await w.google(FRIEND)).status, 200, 'the button still works after a cancel');
+  await refused({ state, code: 'x' }, /already used/, 'used');
+  for (const odd of [undefined, 'guess', 'guess.', 'guess.!', '.zzzzzzzzzzzz']) await refused({ state: odd, code: 'x' }, /not valid/, 'unknown');
+  assert.ok(!lines.join().includes(state));
+});
+
+test('reloading the page after the login says that the button was used, and never repeats the confirmation', async () => {
+  // Whoever sent the link to somebody else knows its state, and must not get at the confirmation with it.
+  const w = await invited();
+  const state = w.state(FRIEND);
+  const first = await w.google(FRIEND);
+  const again = await back(w, { state, code: 'x' });
+  assert.match(again.html, /already used/);
+  assert.doesNotMatch(again.html, /ok_|example\.com/);
+  const { connect } = await w.say(FRIEND, `/start ${confirm(first)}`);
+  await w.hub.signedIn(FRIEND, connect.sealed);
+  assert.match((await back(w, { state, code: 'x' })).html, /already used/);
+  assert.equal(await w.hub.has(FRIEND), true);
+});
+
+test('a button from more than a day ago is called too old, before and after the sweep', async () => {
+  const w = await invited();
+  const query = { state: w.state(FRIEND), code: 'x' };
+  w.clock.now += DAY + 1;
+  assert.match((await back(w, query)).html, /more than a day/);
+  await w.hub.sweep();
+  assert.match((await back(w, query)).html, /more than a day/);
+});
+
+test('writing to the bot again keeps the older button working, for another day', async () => {
+  const w = await invited();
+  const older = w.state(FRIEND);
+  w.clock.now += DAY - 1000;
+  await w.say(FRIEND, 'hello');
+  await w.say(FRIEND, '/login');
+  w.clock.now += DAY - 1000;
+  await w.hub.sweep();
+  assert.equal((await back(w, { state: older, code: 'code77' })).status, 200);
+});
+
+test('a used or too old button is replaced by a new one', async () => {
+  const w = await invited();
+  const used = w.state(FRIEND);
+  await w.google(FRIEND);
+  await w.say(FRIEND, '/login');
+  const fresh = w.state(FRIEND);
+  assert.notEqual(fresh, used);
+  w.clock.now += DAY + 1;
+  await w.say(FRIEND, '/login');
+  assert.notEqual(w.state(FRIEND), fresh);
+  assert.equal((await w.google(FRIEND)).status, 200);
+});
+
 test('a button that was not used yet survives the sweep for a day', async () => {
   const w = await invited();
   w.clock.now += 23 * 60 * 60_000;
@@ -136,13 +207,47 @@ test('a new login that is not finished leaves the working one alone', async () =
   assert.deepEqual(w.gmail.revoked, []);
 });
 
-test('without both mail permissions nothing is kept', async () => {
+const G = 'https://www.googleapis.com/auth/';
+
+test('without the permission to read nothing is kept, and the same button works again', async () => {
   const w = await invited();
-  w.gmail.granted = 'https://www.googleapis.com/auth/gmail.readonly';
-  const page = await w.google(FRIEND);
-  assert.equal(page.status, 400);
-  assert.match(page.html, /both/i);
-  assert.deepEqual(w.gmail.revoked, ['refresh-code77']);
+  const query = { state: w.state(FRIEND), code: 'code77' };
+  for (const granted of [`${G}gmail.send`, `${G}contacts.readonly`, undefined]) {
+    w.gmail.granted = granted;
+    const page = await back(w, query);
+    assert.equal(page.status, 400);
+    assert.match(page.html, /permission to read/);
+    assert.equal(w.gmail.revoked.pop(), 'refresh-code77');
+  }
+  w.gmail.granted = `${G}gmail.readonly`;
+  assert.equal((await back(w, query)).status, 200);
+});
+
+test('reading is enough to connect, and the page says what is missing', async () => {
+  for (const [granted, missing, there] of [
+    ['gmail.readonly', /can't answer mail from Telegram or mark mail as read or show photos/, null],
+    ['gmail.modify', /can't show photos/, /answer mail|mark mail/],
+    ['gmail.readonly gmail.send gmail.modify contacts.readonly', null, /did not allow/],
+  ]) {
+    const w = await invited();
+    w.gmail.granted = granted.split(' ').map((name) => G + name).join(' ');
+    const page = await w.google(FRIEND);
+    assert.equal(page.status, 200);
+    if (missing) assert.match(page.html, missing);
+    if (there) assert.doesNotMatch(page.html, there);
+    assert.ok((await w.say(FRIEND, `/start ${confirm(page)}`)).connect);
+    assert.deepEqual(w.gmail.revoked, []);
+  }
+});
+
+test('a new login without the permission to read leaves the working one alone', async () => {
+  const w = await invited();
+  await signIn(w);
+  await w.say(FRIEND, '/login');
+  w.gmail.granted = `${G}gmail.send`;
+  assert.equal((await w.google(FRIEND, 'again')).status, 400);
+  assert.deepEqual(w.gmail.revoked, []);
+  assert.equal(await w.hub.has(FRIEND), true);
 });
 
 test('anyone can start the bot and is offered the Google login, and the code works once', async () => {

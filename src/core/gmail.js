@@ -1,5 +1,6 @@
 import { fromBase64, toBase64 } from './bytes.js';
 import { GmailError, LoginEndedError } from './errors.js';
+import { allows } from './scopes.js';
 
 const BASE = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const CONTACTS = 'https://people.googleapis.com/v1/people/me/connections?personFields=emailAddresses,photos&pageSize=1000'
@@ -19,7 +20,7 @@ export function createGmail({ http, config, kv, now }) {
     const data = await response.json();
     if (data.error === 'invalid_grant') throw new LoginEndedError();
     if (!response.ok) throw new GmailError(response.status, data.error_description ?? data.error ?? 'login failed');
-    await kv.set('token', { value: data.access_token, until: now() + (data.expires_in - 120) * 1000 });
+    await kv.set('token', { value: data.access_token, until: now() + (data.expires_in - 120) * 1000, scope: data.scope });
     return data.access_token;
   }
 
@@ -48,6 +49,12 @@ export function createGmail({ http, config, kv, now }) {
 
   return {
     accessToken,
+    /** Whether the login includes sending mail. Where Google does not say, Gmail decides when an email goes out. */
+    async maySend() {
+      await accessToken();
+      const { scope } = await kv.get('token');
+      return !scope || allows(scope).send;
+    },
     revoke,
     /** The only change that is ever made to a mail. */
     markRead: (id) => request(`messages/${id}/modify`, {

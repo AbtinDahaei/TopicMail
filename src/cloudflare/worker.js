@@ -56,9 +56,10 @@ export default {
       if (url.pathname === '/') return html(home());
       if (url.pathname === '/privacy') return html(privacy());
       if (url.pathname !== '/google/callback') return notFound();
-      return html(await main(env).callback({ state: url.searchParams.get('state'), code: url.searchParams.get('code') }, url.origin)
-        .catch((error) => {
-          console.error(`callback: ${error.name}: ${error.message}`);
+      const [state, code, error] = ['state', 'code', 'error'].map((name) => url.searchParams.get(name));
+      return html(await main(env).callback({ state, code, error }, url.origin)
+        .catch((failure) => {
+          console.error(`callback: ${failure.name}: ${failure.message}`);
           return page(500, 'Not connected', '<p>Something went wrong. Go back to Telegram and write /login to try again.</p>');
         }));
     }
