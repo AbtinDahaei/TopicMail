@@ -24,7 +24,7 @@ const LIST_PAGES = 10;
 const size = (bytes) => (bytes >= 1024 * 1024 ? `${Math.round(bytes / 1024 / 1024)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 /** Brings mail from Gmail into Telegram. */
-export function createInbox({ config, db, kv, gmail, chat, senders, settings, words, avatars, now, log, run }) {
+export function createInbox({ config, db, kv, gmail, chat, senders, settings, words, tagsOf, avatars, now, log, run }) {
   const wanted = (labels = []) => (labels.includes('INBOX') || labels.includes('SENT'))
     && !['DRAFT', 'SPAM', 'TRASH', 'CHAT'].some((label) => labels.includes(label));
 
@@ -165,18 +165,21 @@ export function createInbox({ config, db, kv, gmail, chat, senders, settings, wo
       const names = others.slice(0, 10).map((p) => p.name || p.address).join(', ');
       head.push(`<i>Also to: ${escapeHtml(names.slice(0, 300))}${others.length > 10 ? ` and ${others.length - 10} more` : ''}</i>`);
     }
+    const tags = (await tagsOf(raw.labelIds)).join(' ');
+    if (tags) head.push(`🏷 ${escapeHtml(tags)}`);
+    const room = MAX_TEXT - tags.length;
     const foot = [];
     if (tooBig.length) foot.push(...tooBig.slice(0, 5).map((f) => `📎 ${escapeHtml(f.name.slice(0, 80))} (${size(f.size)}, open it in Gmail)`));
     const page = (text, ...notes) => [head.join('\n'), text, [...notes.filter(Boolean).map((note) => `<i>${note}</i>`), ...foot].join('\n')].filter(Boolean).join('\n\n') || '📎';
     const full = () => {
-      const { html, cut, unlinked } = renderBody(mail.segments, MAX_TEXT, { marks });
+      const { html, cut, unlinked } = renderBody(mail.segments, room, { marks });
       return page(html || (files.length ? '' : '<i>(no text)</i>'), cut && '… continues in Gmail', unlinked && 'Some links are left out. Open it in Gmail to see them.');
     };
     // If Telegram refuses the text, a simpler form is better than none.
     const forms = [
       full,
       full, // without the link to the mail it answers
-      () => page(renderBody(mail.segments, MAX_TEXT, { links: false, marks }).html, 'Shown without its links. Open it in Gmail to see them.'),
+      () => page(renderBody(mail.segments, room, { links: false, marks }).html, 'Shown without its links. Open it in Gmail to see them.'),
       () => page('', "The text can't be shown here. Open it in Gmail."),
     ];
     const link = `https://mail.google.com/mail/?authuser=${encodeURIComponent(me[0] ?? '')}#all/${mail.thread}`;

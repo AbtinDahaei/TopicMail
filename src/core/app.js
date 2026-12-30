@@ -7,6 +7,7 @@ import { createAvatars } from './avatar.js';
 import { createSenders } from './senders.js';
 import { createSetup } from './setup.js';
 import { createSettings } from './settings.js';
+import { createTags } from './tags.js';
 import { createWords } from './words.js';
 import { createPanel } from './panel.js';
 import { escapeHtml } from './format.js';
@@ -42,7 +43,8 @@ export function createApp({ config, user = 0, db: all, http, telegram, now = Dat
   const setup = createSetup({ call: chat.call, upload: chat.upload, revoke: gmail.revoke, db, kv, config, settings, words, now, log });
   const senders = createSenders({ db, kv, chat });
   const avatars = createAvatars({ db, kv, gmail, http: counted(http), chat, log, now });
-  const inbox = createInbox({ config, db, kv, gmail, chat, senders, settings, words, avatars, now, log, run });
+  const tagsOf = createTags({ gmail, now, log });
+  const inbox = createInbox({ config, db, kv, gmail, chat, senders, settings, words, tagsOf, avatars, now, log, run });
   const drafts = createDrafts({ config, db, kv, gmail, chat, inbox, senders, settings, now, log, run });
 
   const panel = createPanel({ config, db, kv, settings, words, senders, setup, now });

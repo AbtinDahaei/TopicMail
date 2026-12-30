@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 1.6.0
+
+- Mail now shows its Gmail folders (labels) and tabs as tags, such as #Work or #Promotions. Tap a tag to find other mail with it.
+
 ## 1.5.2
 
 - You can now connect Gmail without ticking every permission. Reading mail is enough to start, and /login adds the rest later.

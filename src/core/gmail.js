@@ -61,6 +61,7 @@ export function createGmail({ http, config, kv, now }) {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ removeLabelIds: ['UNREAD'] }),
     }),
     contacts: (pageToken) => request('', {}, `${CONTACTS}${pageToken ? `&pageToken=${pageToken}` : ''}`),
+    labels: () => request('labels'),
     profile: () => request('profile'),
     message: (id, format = 'full') => request(`messages/${id}?format=${format}`),
     list: (query, pageToken) => request(`messages?maxResults=200&q=${encodeURIComponent(query)}${pageToken ? `&pageToken=${pageToken}` : ''}`),

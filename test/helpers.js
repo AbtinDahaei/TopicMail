@@ -152,6 +152,9 @@ export class FakeGmail {
     this.exchanges = [];
     this.granted = 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send';
     this.modified = [];
+    this.labels = [];
+    this.labelsStatus = 200;
+    this.labelRequests = 0;
     this.modifyStatus = 200;
     this.icons = new Map();
     this.iconRequests = [];
@@ -224,6 +227,10 @@ export class FakeGmail {
     if (init.headers?.Authorization !== `Bearer ${this.access}`) return reply(401, { error: { message: 'no token' } });
     const path = pathname.replace('/gmail/v1/users/me/', '');
     if (path === 'profile') return reply(200, { emailAddress: this.me, historyId: String(this.historyId) });
+    if (path === 'labels') {
+      this.labelRequests++;
+      return this.labelsStatus === 200 ? reply(200, { labels: this.labels }) : reply(this.labelsStatus, { error: { message: 'Backend Error' } });
+    }
     if (path === 'messages') {
       const q = searchParams.get('q');
       const after = /after:(\d+)/.exec(q);
