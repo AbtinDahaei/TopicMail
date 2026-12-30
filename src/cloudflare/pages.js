@@ -63,7 +63,7 @@ export const home = () => document(200, 'TopicMail', '<main>'
 export const privacy = () => page(200, 'Privacy', `<p>TopicMail shows your Gmail in a private Telegram group of your own. The person who runs this bot operates the server.</p>
 <h2>What it may do with your Google account</h2>
 <ul>
-<li>Read your mail, to show it in your group.</li>
+<li>Read your mail and the names of its folders, to show them in your group. Folder names are not stored.</li>
 <li>Send mail that you write in your group.</li>
 <li>If you allow it: remove the unread mark from a mail that you react to. Google's permission for this would also allow other changes; TopicMail makes none.</li>
 <li>If you allow it: read your contacts, only to show their photos.</li>

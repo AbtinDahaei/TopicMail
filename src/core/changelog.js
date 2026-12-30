@@ -4,6 +4,12 @@
  */
 export const RELEASES = [
   {
+    version: '1.6.0',
+    changes: [
+      'Mail now shows its Gmail folders (labels) and tabs as tags, such as #Work or #Promotions. Tap a tag to find other mail with it.',
+    ],
+  },
+  {
     version: '1.5.2',
     changes: [
       'You can now connect Gmail without ticking every permission. Reading mail is enough to start, and /login adds the rest later.',

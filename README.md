@@ -21,6 +21,7 @@ TopicMail is a Telegram bot that shows your Gmail as a private group, with a top
 - ✍️ **Write to answer.** Your message goes out as an email after 30 seconds. Until then you can undo it, and several quick messages become one email.
 - 👀 **React to mark as read.** Any reaction on an email marks it as read in Gmail.
 - ✅ **Good and bad words.** Words you choose are marked in new mail and counted at the top.
+- 🏷 **Folders as tags.** Your Gmail labels and tabs appear as hashtags, such as `#Work` or `#Promotions`. Tap one to find other mail with it.
 - 📎 **Photos and files** both ways, up to 10 MB each.
 - 🔕 **Quiet when it should be.** Mail you have already read, or sent from Gmail, arrives without a sound.
 

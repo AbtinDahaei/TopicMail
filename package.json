@@ -1,6 +1,6 @@
 {
   "name": "topicmail",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "description": "Your Gmail as a Telegram group, with a topic for every sender",
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
