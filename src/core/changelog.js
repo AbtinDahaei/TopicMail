@@ -4,6 +4,12 @@
  */
 export const RELEASES = [
   {
+    version: '1.7.0',
+    changes: [
+      'Meet HandyLabs, the team behind TopicMail. Find their channel in the Settings of the app: tap Open beside the message box in our private chat.',
+    ],
+  },
+  {
     version: '1.6.0',
     changes: [
       'Mail now shows its Gmail folders (labels) and tabs as tags, such as #Work or #Promotions. Tap a tag to find other mail with it.',

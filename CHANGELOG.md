@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 1.7.0
+
+- Meet HandyLabs, the team behind TopicMail. Find their channel in the Settings of the app: tap Open beside the message box in our private chat.
+
 ## 1.6.0
 
 - Mail now shows its Gmail folders (labels) and tabs as tags, such as #Work or #Promotions. Tap a tag to find other mail with it.

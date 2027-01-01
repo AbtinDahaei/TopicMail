@@ -3,6 +3,7 @@
 import { toBase64 } from '../core/bytes.js';
 import { RELEASES, VERSION, newer } from '../core/changelog.js';
 import { escapeHtml } from '../core/format.js';
+import { MADE_BY } from '../core/maker.js';
 import { botPhoto } from '../core/photo.js';
 import { INTRO } from '../core/posts.js';
 import { allows, SCOPES } from '../core/scopes.js';
@@ -64,7 +65,7 @@ export function createHub({ db, telegram, http, config, now = Date.now, log = co
     if (login?.sealed && !(await user(id))?.connected) await revoke(await open(config.tokenKey, id, login.sealed));
   }
 
-  async function offerLogin(id, origin, hello = '') {
+  async function offerLogin(id, origin, { hello = '', credit = false } = {}) {
     // A button that was not used yet is offered again as it is, so that the older message works too.
     let [login] = await db.exec('SELECT state, verifier FROM logins WHERE user = ? AND state IS NOT NULL AND at >= ?', [id, now() - BUTTON_TIME]);
     if (login) await db.exec('UPDATE logins SET at = ? WHERE user = ?', [now(), id]);
@@ -82,7 +83,7 @@ export function createHub({ db, telegram, http, config, now = Date.now, log = co
     })}`;
     await send(id, `${hello}Connect your Gmail. The button works once, for a day.\n\n`
       + 'Google warns that it has not reviewed this app. To go on, choose <b>Advanced</b>, then the link to TopicMail.\n\n'
-      + `What is read and kept: <a href="${origin}/privacy">privacy</a>.`,
+      + `What is read and kept: <a href="${origin}/privacy">privacy</a>.${credit ? `\n\n${MADE_BY}` : ''}`,
     { inline_keyboard: [[{ text: 'Connect Gmail', url }]] });
   }
 
@@ -109,9 +110,9 @@ export function createHub({ db, telegram, http, config, now = Date.now, log = co
     return page(400, 'Not connected', `<p>${text}</p>`);
   }
 
-  async function join(from, origin) {
+  async function join(from, origin, credit) {
     await db.exec('INSERT INTO users (id, name) VALUES (?, ?)', [from.id, from.first_name ?? '']);
-    await offerLogin(from.id, origin, `Hi ${escapeHtml(from.first_name ?? 'there')}! `);
+    await offerLogin(from.id, origin, { hello: `Hi ${escapeHtml(from.first_name ?? 'there')}! `, credit });
   }
 
   /** The tap in Telegram that shows that the person who logged in at Google is the one who asked. */
@@ -261,13 +262,14 @@ export function createHub({ db, telegram, http, config, now = Date.now, log = co
         await own(from, start);
         return { forward: true };
       }
+      const credit = /^\/start\b/.test(text);
       const known = await user(from.id);
       const admin = await kv.get('admin');
       if (!known) {
         if (!forOthers) await send(from.id, PRIVATE_BOT);
         else if (!/^\/(start|login)\b/.test(text)) await send(from.id, 'To use TopicMail, send /start.');
         else if (await full()) await send(from.id, 'Sorry, TopicMail is full at the moment.');
-        else await join(from, origin);
+        else await join(from, origin, credit);
         return { done: true };
       }
       if (from.id === admin) {
@@ -284,7 +286,7 @@ export function createHub({ db, telegram, http, config, now = Date.now, log = co
       else if (/^\/logout\b/.test(text)) {
         await forget(from.id);
         await send(from.id, 'Done. Nothing about you is kept.');
-      } else await offerLogin(from.id, origin);
+      } else await offerLogin(from.id, origin, { credit });
       return { done: true };
     },
 

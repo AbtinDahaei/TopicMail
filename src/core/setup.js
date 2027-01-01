@@ -4,6 +4,7 @@ import { isAccessLost, TelegramError } from './errors.js';
 import { groupPhoto } from './photo.js';
 import { report } from './settings.js';
 import { how } from './how.js';
+import { MADE_BY } from './maker.js';
 
 const MINUTE = 60_000;
 const COMMANDS = [
@@ -250,14 +251,14 @@ export function createSetup({ call, upload, revoke, db, kv, config, settings, wo
     await db.exec("UPDATE drafts SET state = 'held', send_at = NULL, dirty = 1 WHERE user = $me AND state = 'writing'");
   }
 
-  async function status() {
+  async function status(credit = '') {
     const group = await kv.get('group');
     if (!group) {
       const candidate = await kv.get('candidate');
       return candidate ? check(candidate, { asked: true }) : guide();
     }
     const { title } = await call('getChat', { chat_id: group });
-    return say(`TopicMail works in <a href="${groupLink(group)}">${escapeHtml(title)}</a>. Write /connect to use another group.`);
+    return say(`TopicMail works in <a href="${groupLink(group)}">${escapeHtml(title)}</a>. Write /connect to use another group.${credit}`);
   }
 
   async function fullStatus() {
@@ -414,7 +415,7 @@ export function createSetup({ call, upload, revoke, db, kv, config, settings, wo
       const added = message.text && !message.text.startsWith('/') ? await words.typed(message.text) : null;
       const screen = list ? await (list[2] ? words.add(list[1], list[2]) : words.open(list[1])) : added;
       if (screen) return say(screen.html, { inline_keyboard: screen.buttons });
-      return status();
+      return status(/^\/start\b/.test(message.text ?? '') ? `\n\n${MADE_BY}` : '');
     },
 
     /** The owner's message could not be answered, even after several tries. */
