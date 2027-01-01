@@ -290,3 +290,12 @@ test('running the setup again gives a new link that works, and keeps the group',
   assert.equal(lastPrivate(w).reply_markup?.keyboard, undefined);
 });
 void BOT;
+
+test('somebody who is connected sees who makes TopicMail when they write /start, and not otherwise', async () => {
+  const w = await world();
+  await w.say('/start');
+  assert.match(lastPrivate(w).text, /works in [^]*🛠 Made by <a href="https:\/\/t\.me\/handylabs_official">HandyLabs<\/a>$/);
+  await w.say('hello');
+  assert.match(lastPrivate(w).text, /works in/);
+  assert.doesNotMatch(lastPrivate(w).text, /HandyLabs/);
+});

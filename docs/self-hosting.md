@@ -67,7 +67,7 @@ Then anyone who opens your bot and presses Start can connect their Gmail. In you
 
 What to know before sharing it:
 
-- The home page and `/privacy` of your copy still name TopicMail's author. Put your own contact address in `CONTACT` and remove `VERIFICATION` in `src/cloudflare/pages.js`, and change the bot, channel and privacy links in `src/core/posts.js` and `src/core/panel.js`.
+- The home page and `/privacy` of your copy still name TopicMail's author. Put your own contact address in `CONTACT` and remove `VERIFICATION` in `src/cloudflare/pages.js`, and change the bot, channel and privacy links in `src/core/posts.js` and `src/core/panel.js`. Please keep the credit to HandyLabs.
 - Google has not reviewed the app, so it warns at the login and allows 100 people at most. Going further needs [Google's verification](https://support.google.com/cloud/answer/13463073) and a yearly security assessment.
 - Mail of other people is looked for every five minutes by default. By estimate, Cloudflare's free plan is enough for about 50 people at that pace, and about 11 if they all choose every minute; beyond that it needs the paid plan.
 - You run the server, so you could technically read the mail of the people who use it. The `/privacy` page at your Worker's address says what is kept.

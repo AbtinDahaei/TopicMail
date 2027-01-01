@@ -1,4 +1,5 @@
 import { RELEASES, VERSION } from './changelog.js';
+import { MAKER_URL } from './maker.js';
 
 const DAY = 24 * 60 * 60_000;
 const DAYS = 7;
@@ -40,7 +41,7 @@ export function createPanel({ config, db, kv, settings, words, senders, setup, n
       // The link to a topic is this and the topic's number.
       group: group ? `https://t.me/c/${String(group).replace(/^-100/, '')}/` : null,
       settings: await settings.all(), choices: settings.choices, words: await words.lists(), week: await week(offset), senders: group ? await people() : [],
-      version: VERSION, changes: RELEASES[0].changes, channel: CHANNEL,
+      version: VERSION, changes: RELEASES[0].changes, channel: CHANNEL, maker: MAKER_URL,
     };
   }
 

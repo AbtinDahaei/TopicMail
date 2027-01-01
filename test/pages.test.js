@@ -33,3 +33,7 @@ test('the pages load nothing from elsewhere', () => {
     assert.match(html, /<meta name="viewport"/);
   }
 });
+
+test('the home page names HandyLabs, with a link to their channel', () => {
+  assert.match(home().html, /<a class="maker" href="https:\/\/t\.me\/handylabs_official"><svg[^]+<\/svg>Made by HandyLabs<\/a>/);
+});

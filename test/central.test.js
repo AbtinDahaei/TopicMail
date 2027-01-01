@@ -153,8 +153,8 @@ test('the mini app answers whoever Telegram signed for, with their own data only
   };
 
   // Somebody new gets the login in the chat, and nothing else.
-  assert.deepEqual(await ask(FRIEND, 'state'), { status: 200, new: true });
-  assert.deepEqual(await ask(FRIEND, 'logout'), { status: 200, new: true });
+  assert.deepEqual(await ask(FRIEND, 'state'), { status: 200, new: true, maker: 'https://t.me/handylabs_official' });
+  assert.deepEqual(await ask(FRIEND, 'logout'), { status: 200, new: true, maker: 'https://t.me/handylabs_official' });
   await ask(FRIEND, 'login');
   await w.connect(FRIEND, -1002);
   await until(() => w.to(-1001).some((m) => /for the first/.test(m.text)) && w.to(-1002).some((m) => /for the second/.test(m.text)), 'both mails');
@@ -186,7 +186,7 @@ test('the mini app answers whoever Telegram signed for, with their own data only
   assert.equal((await ask(OWNER, 'login')).status, 400);
 
   await ask(FRIEND, 'logout');
-  assert.deepEqual(await ask(FRIEND, 'state'), { status: 200, new: true });
+  assert.deepEqual(await ask(FRIEND, 'state'), { status: 200, new: true, maker: 'https://t.me/handylabs_official' });
   assert.deepEqual(w.gmail[FRIEND].revoked, [`refresh-code${FRIEND}`]);
   assert.equal((await ask(OWNER, 'state')).senders.length, 1);
 });

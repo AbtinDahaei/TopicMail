@@ -1,5 +1,7 @@
 // The few web pages of a shared TopicMail: what it is, what it keeps, and the end of the Google login.
 // The pictures are the bot's and the group's avatars, drawn into the page so that nothing is loaded from elsewhere.
+import { makerLogo } from '../../public/app/maker.js';
+import { MAKER_URL } from '../core/maker.js';
 
 /** The speech bubble that both avatars carry. */
 const BUBBLE = 'M202 508Q202 434 266 472L476 594Q512 614 548 594L758 472Q822 434 822 508V672a96 96 0 0 1-96 96H432L314 860Q286 880 286 844V767A96 96 0 0 1 202 672z';
@@ -26,7 +28,7 @@ const CSS = ':root{--bg:#FFF6EA;--card:#fff;--ink:#17233F;--soft:#4b5573;--link:
   + '.cards li{background:var(--card);border-radius:1.25rem;padding:1.25rem;border-top:.4rem solid #FFC23D}.cards li:nth-child(2){border-color:#FF6A45}.cards li:nth-child(3){border-color:#8CC8FF}'
   + '.cards h2{margin:0 0 .35rem}.cards p{margin:0;color:var(--soft)}'
   + '.band{background:#12806F;color:#fff;border-radius:1.75rem;padding:1.75rem}.band svg{border-radius:50%;max-width:14rem;margin:0 auto}.band h2{margin-top:0}'
-  + 'footer{margin-top:2.5rem;color:var(--soft);font-size:.95rem}'
+  + 'footer{margin-top:2.5rem;color:var(--soft);font-size:.95rem}.maker{display:inline-flex;align-items:center;gap:.6rem;margin-bottom:.75rem;font-weight:600;color:var(--ink);text-decoration:none}.maker svg{width:2.25rem}'
   + '@media(min-width:40rem){.hero{grid-template-columns:3fr 2fr}.band{grid-template-columns:2fr 3fr}}'
   // The plain pages: one narrow column of text under a small picture.
   + 'main.text{max-width:38rem}.text h1{font-size:2rem}.mark{display:block;width:3.5rem;margin-bottom:1rem}.mark svg{border-radius:28%}';
@@ -58,7 +60,7 @@ export const home = () => document(200, 'TopicMail', '<main>'
   + `<section class="band">${GROUP}<div><h2>Free to use</h2>`
   + '<p>Your mail is shown in a private group of your own. TopicMail keeps no subjects and no text of the mail it shows.</p>'
   + '<p>Write /logout to the bot at any time: it ends the Google login and deletes what it stored.</p></div></section>'
-  + `<footer>TopicMail · <a href="/privacy">Privacy policy</a> · Contact: ${CONTACT}</footer></main>`, VERIFICATION);
+  + `<footer><a class="maker" href="${MAKER_URL}">${makerLogo(36)}Made by HandyLabs</a><br>TopicMail · <a href="/privacy">Privacy policy</a> · Contact: ${CONTACT}</footer></main>`, VERIFICATION);
 
 export const privacy = () => page(200, 'Privacy', `<p>TopicMail shows your Gmail in a private Telegram group of your own. The person who runs this bot operates the server.</p>
 <h2>What it may do with your Google account</h2>

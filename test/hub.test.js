@@ -449,3 +449,13 @@ test('the button for the mini app is put in every private chat once for each ver
   assert.deepEqual(buttons()[1].params, { menu_button: { type: 'web_app', text: 'Open', web_app: { url: 'https://bot.example/app/' } } });
   assert.equal(await w.hub.appUrl(), 'https://bot.example/app/');
 });
+
+test('the answer to /start names HandyLabs, and the one to /login does not', async () => {
+  const w = await invited();
+  const credit = /\n\n🛠 Made by <a href="https:\/\/t\.me\/handylabs_official">HandyLabs<\/a>$/;
+  assert.match(w.to(FRIEND).at(-1).text, credit);
+  await w.say(FRIEND, '/login');
+  assert.doesNotMatch(w.to(FRIEND).at(-1).text, /HandyLabs/);
+  await w.say(FRIEND, '/start');
+  assert.match(w.to(FRIEND).at(-1).text, credit);
+});

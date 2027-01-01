@@ -65,4 +65,4 @@ The source is available under the [PolyForm Noncommercial License 1.0.0](LICENSE
 
 If you run a public bot built on it, please link back here too. For commercial use, ask first. The [Rubik](https://github.com/googlefonts/rubik) font has [its own licence](public/app/fonts/LICENSE.txt).
 
-Built by [Abtin Dahaei](https://github.com/AbtinDahaei). TopicMail is not affiliated with Google or Telegram.
+Made by [HandyLabs](https://t.me/handylabs_official) and built by [Abtin Dahaei](https://github.com/AbtinDahaei). TopicMail is not affiliated with Google or Telegram.

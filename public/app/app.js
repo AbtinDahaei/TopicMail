@@ -1,5 +1,6 @@
 // The mini app. Everything it shows comes from the bot, which knows who asks from the text that Telegram signed.
 import { hero } from './art.js';
+import { makerLogo } from './maker.js';
 
 const tg = window.Telegram?.WebApp;
 const $ = (id) => document.getElementById(id);
@@ -131,7 +132,8 @@ const SCREENS = {
     <section class="card set"><div><h3>Check for mail every</h3></div>${choice('check', 'Check for mail every')}</section>
     <section class="card set">${toggle('read', 'React to mark as read', 'Any reaction on an email marks it as read in Gmail.')}</section>
     <section class="card set">${toggle('promotions', 'Show promotions', "Mail from Gmail's Promotions and Social tabs.")}</section>
-    <section class="card list">${row('Mail group', data.group ? 'Connected' : 'Not connected', 'choose')}${row('Gmail account', esc(data.address ?? 'Not known yet'), 'account')}${row("What's new", `Version ${esc(data.version)}`, 'news')}${row('TopicMail News', 'Our Telegram channel', 'channel')}</section>
+    <section class="card list">${row('Mail group', data.group ? 'Connected' : 'Not connected', 'choose')}${row('Gmail account', esc(data.address ?? 'Not known yet'), 'account')}${row("What's new", `Version ${esc(data.version)}`, 'news')}${row('TopicMail News', 'Our Telegram channel', 'channel')}
+      <button class="item" data-act="maker"><span style="flex:1"><b>Made by HandyLabs</b><em>The team behind TopicMail</em></span>${makerLogo(36)}</button></section>
     ${btn('Log out and delete my data', 'logout', 'warn')}`,
 };
 
@@ -285,6 +287,7 @@ const ACTS = {
   again: () => start(),
   group: () => tg.openTelegramLink(`${data.group}1`),
   channel: () => tg.openTelegramLink(data.channel),
+  maker: () => tg.openTelegramLink(data.maker),
   topic: () => tg.openTelegramLink(`${data.group}${chosen.topic}`),
   choose() {
     sheet(`<h2>${data.group ? 'Use another mail group?' : 'Choose a mail group'}</h2><p class="note">Telegram makes the group from our chat, so I send you the button there.</p>${btn('Go to the chat', 'connect', 'main')}${btn('Cancel', 'close')}`, 'Mail group');
@@ -400,7 +403,8 @@ async function start() {
   } catch (error) {
     return alone('ended', 'I could not open', esc(error.message), btn('Try again', 'again', 'main'));
   }
-  if (data.new) return alone('ok', 'Your mail, as a chat', 'Connect your Gmail and get a Telegram group with a topic for every sender. I send you the button in our chat.', btn('Connect Gmail', 'login', 'main'));
+  if (data.new) return alone('ok', 'Your mail, as a chat', 'Connect your Gmail and get a Telegram group with a topic for every sender. I send you the button in our chat.', btn('Connect Gmail', 'login', 'main')
+    + `<button class="maker" data-act="maker">${makerLogo(28)}Made by HandyLabs</button>`);
   return draw();
 }
 

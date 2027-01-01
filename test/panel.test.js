@@ -137,7 +137,7 @@ test('an unknown request does nothing', async () => {
 
 test('the pages of the app load nothing from elsewhere but Telegram', () => {
   const read = (name) => readFileSync(new URL(`../public/app/${name}`, import.meta.url), 'utf8');
-  for (const name of ['index.html', 'app.css', 'app.js', 'art.js']) {
+  for (const name of ['index.html', 'app.css', 'app.js', 'art.js', 'maker.js']) {
     const addresses = [...read(name).matchAll(/https?:\/\/[^\s"'`)]+/g)].map(([address]) => address);
     assert.deepEqual(addresses, name === 'index.html' ? ['https://telegram.org/js/telegram-web-app.js'] : [], name);
   }

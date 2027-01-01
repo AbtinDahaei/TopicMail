@@ -2,6 +2,7 @@
 // one person's part of it at a time, so that nobody's mail is within reach of anybody else's work.
 import { DurableObject } from 'cloudflare:workers';
 import { createApp } from '../core/app.js';
+import { MAKER_URL } from '../core/maker.js';
 import { QUICK } from '../core/panel.js';
 import { createHub } from './hub.js';
 import { appUser } from './init-data.js';
@@ -179,7 +180,7 @@ export class Mailbox extends DurableObject {
   /** A request of the mini app, from the person that Telegram named. */
   async panel(from, request, origin) {
     if (!(await this.hub.has(from.id))) {
-      if (request.action !== 'login') return { new: true };
+      if (request.action !== 'login') return { new: true, maker: MAKER_URL };
       await this.hub.privateMessage({ from, text: '/login' }, origin);
       return {};
     }
